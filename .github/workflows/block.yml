@@ -16,7 +16,7 @@ jobs:
 
     # This environment variable forces uv to use the GitHub Actions Python environment globally
     env:
-      UV_PYTHON: "3.14"
+      UV_PYTHON: "3.12"
 
     steps:
       - name: Checkout Repo
@@ -28,7 +28,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.14.11"
+          python-version: "3.12"
 
       - name: Cache uv
         uses: actions/cache@v6 # Downgraded from non-existent v5 to stable v4
