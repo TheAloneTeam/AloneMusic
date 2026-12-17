@@ -47,8 +47,6 @@ from .Youtube import YouTubeAPI
 __all__ = [
     "AllSupport",
     "AloneAPI",
-    "UniversalAPI",
-    "all_support",
     "AnghamiAPI",
     "AppleAPI",
     "AudiomackAPI",
@@ -82,7 +80,9 @@ __all__ = [
     "TumblrAPI",
     "TwitchAPI",
     "TwitterAPI",
+    "UniversalAPI",
     "VimeoAPI",
     "VkAPI",
     "YouTubeAPI",
+    "all_support",
 ]

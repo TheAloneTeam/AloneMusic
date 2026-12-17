@@ -9,10 +9,12 @@
 import asyncio
 import os
 import re
-import aiohttp
 from io import BytesIO
+
+import aiohttp
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 from py_yt import VideosSearch
+
 
 # ================= FONTS =================
 def load_fonts():
@@ -29,7 +31,9 @@ def load_fonts():
             "small": ImageFont.load_default(),
         }
 
+
 FONTS = load_fonts()
+
 
 # ================= CLEAN =================
 def clean_text(text, limit=25):
@@ -37,6 +41,7 @@ def clean_text(text, limit=25):
         return ""
     text = text.strip()
     return text[:limit]
+
 
 # ================= FETCH =================
 async def fetch_image(url):
@@ -51,6 +56,7 @@ async def fetch_image(url):
     except Exception:
         pass
     return None
+
 
 # ================= LETTERBOX TRIM & ROUNDED COVER =================
 def trim_black_bars(img, threshold=15):
@@ -87,7 +93,11 @@ def trim_black_bars(img, threshold=15):
                 right = x + 1
                 break
 
-        if (top > 0 or bottom < h or left > 0 or right < w) and (right - left > w * 0.5) and (bottom - top > h * 0.5):
+        if (
+            (top > 0 or bottom < h or left > 0 or right < w)
+            and (right - left > w * 0.5)
+            and (bottom - top > h * 0.5)
+        ):
             return img.crop((left, top, right, bottom))
     except Exception:
         pass
@@ -104,6 +114,7 @@ def make_cover(img, size=(270, 270), radius=25):
     rounded = Image.new("RGBA", size, (0, 0, 0, 0))
     rounded.paste(cover, (0, 0), mask)
     return rounded
+
 
 # ================= UI =================
 def _render_thumb(img, title, channel, duration, path):
@@ -196,19 +207,29 @@ async def get_thumb(
 
     # 2. Try YouTube high-res / standard direct CDNs
     if img is None:
-        img = await fetch_image(f"https://img.youtube.com/vi/{videoid}/maxresdefault.jpg")
+        img = await fetch_image(
+            f"https://img.youtube.com/vi/{videoid}/maxresdefault.jpg"
+        )
     if img is None:
         img = await fetch_image(f"https://img.youtube.com/vi/{videoid}/hqdefault.jpg")
 
     # 3. If title or duration are missing, or images failed, fallback to VideosSearch
     if not clean_title or not clean_duration or img is None:
         try:
-            data = (await VideosSearch(f"https://youtube.com/watch?v={videoid}", limit=1).next())["result"][0]
+            data = (
+                await VideosSearch(
+                    f"https://youtube.com/watch?v={videoid}", limit=1
+                ).next()
+            )["result"][0]
             if not clean_title:
                 clean_title = clean_text(data.get("title", "Unknown"), limit=25)
             if not clean_channel:
                 clean_channel = clean_text(
-                    data.get("channel", {}).get("name", "") if isinstance(data.get("channel"), dict) else "",
+                    (
+                        data.get("channel", {}).get("name", "")
+                        if isinstance(data.get("channel"), dict)
+                        else ""
+                    ),
                     limit=35,
                 )
             if not clean_duration:

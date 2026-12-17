@@ -314,9 +314,7 @@ async def stream(
             )
             try:
                 run = await mystic.edit_media(
-                    media=InputMediaPhoto(
-                        config.SOUNCLOUD_IMG_URL, caption=caption
-                    ),
+                    media=InputMediaPhoto(config.SOUNCLOUD_IMG_URL, caption=caption),
                     reply_markup=InlineKeyboardMarkup(button),
                 )
             except Exception:
@@ -543,9 +541,7 @@ async def stream(
             caption = _["stream_2"].format(user_name)
             try:
                 run = await mystic.edit_media(
-                    media=InputMediaPhoto(
-                        config.STREAM_IMG_URL, caption=caption
-                    ),
+                    media=InputMediaPhoto(config.STREAM_IMG_URL, caption=caption),
                     reply_markup=InlineKeyboardMarkup(button),
                 )
             except Exception:

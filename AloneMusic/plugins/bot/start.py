@@ -56,7 +56,11 @@ async def start_pm(client, message: Message, _):
             )
         if name[0:3] == "sud":
             from AloneMusic.misc import SUDOERS
-            if message.from_user.id in SUDOERS or message.from_user.id == config.OWNER_ID:
+
+            if (
+                message.from_user.id in SUDOERS
+                or message.from_user.id == config.OWNER_ID
+            ):
                 await sudoers_list(client=client, message=message, _=_)
                 if await is_on_off(2):
                     return await app.send_message(

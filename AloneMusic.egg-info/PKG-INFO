@@ -18,7 +18,7 @@ Classifier: Programming Language :: Python :: 3.11
 Classifier: Programming Language :: Python :: 3.12
 Classifier: Topic :: Internet
 Classifier: Topic :: Utilities
-Requires-Python: <3.13,>=3.10
+Requires-Python: <3.13,>=3.11
 Description-Content-Type: text/markdown
 License-File: LICENSE
 Requires-Dist: aiofiles>=25.1.0
@@ -37,20 +37,21 @@ Requires-Dist: unidecode>=1.4.0
 Requires-Dist: tgcrypto>=1.2.5
 Requires-Dist: pyrofork>=2.3.45
 Requires-Dist: ffmpeg-python>=0.2.0
-Requires-Dist: py-tgcalls==3.0.0
-Requires-Dist: ntgcalls==3.0.5
+Requires-Dist: py-tgcalls==3.0.1
+Requires-Dist: ntgcalls==3.0.6
 Requires-Dist: motor>=3.7.1
 Requires-Dist: psutil>=5.9.8
 Requires-Dist: heroku3>=5.2.1
-Requires-Dist: Pillow==12.3.0
+Requires-Dist: Pillow==13.0.0
 Requires-Dist: speedtest-cli>=2.1.3
-Requires-Dist: yt-dlp==2026.10.21
+Requires-Dist: yt-dlp==2026.12.12
 Requires-Dist: youtube-search>=2.2.0
 Requires-Dist: youtube-search-python>=1.6.6
-Requires-Dist: py-yt-search==0.8.0
+Requires-Dist: py-yt-search==0.8.5
 Requires-Dist: spotipy==2.26.0
 Requires-Dist: prettytable>=3.12.0
 Requires-Dist: openai>=2.31.0
+Requires-Dist: six
 Dynamic: license-file
 
 # 🎵 AloneMusic

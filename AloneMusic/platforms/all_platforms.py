@@ -11,6 +11,7 @@ try:
     from all_platforms import API_KEY, API_URL, DEFAULT_API_KEY, DEFAULT_API_URL
 except Exception:
     import os
+
     API_URL = (
         os.getenv("API_URL")
         or os.getenv("ALONE_API_URL")
@@ -26,4 +27,4 @@ except Exception:
     DEFAULT_API_URL = API_URL
     DEFAULT_API_KEY = API_KEY
 
-__all__ = ["API_URL", "API_KEY", "DEFAULT_API_URL", "DEFAULT_API_KEY"]
+__all__ = ["API_KEY", "API_URL", "DEFAULT_API_KEY", "DEFAULT_API_URL"]

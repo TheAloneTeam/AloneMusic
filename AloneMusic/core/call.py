@@ -293,7 +293,7 @@ class Call(PyTgCalls):
                 await assistant.leave_call(config.LOGGER_ID, close=False)
             except Exception:
                 pass
-        except (TimeoutError, asyncio.TimeoutError):
+        except TimeoutError:
             pass
         except Exception:
             pass
@@ -319,7 +319,7 @@ class Call(PyTgCalls):
             raise AssistantErr(_["call_10"])
         except (ConnectionNotFound, TelegramServerError):
             raise AssistantErr(_["call_10"])
-        except (TimeoutError, asyncio.TimeoutError):
+        except TimeoutError:
             raise AssistantErr(_["call_10"])
         except Exception:
             raise AssistantErr(_["call_10"])

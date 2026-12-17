@@ -7,23 +7,23 @@
 # All rights reserved.
 
 from AloneMusic.platforms.AllSupport import (
-    API_KEY,
-    API_URL,
-    DEFAULT_API_KEY,
-    DEFAULT_API_URL,
-    AllSupport,
-    AloneAPI,
-    UniversalAPI,
-    all_support,
+                                             API_KEY,
+                                             API_URL,
+                                             DEFAULT_API_KEY,
+                                             DEFAULT_API_URL,
+                                             AllSupport,
+                                             AloneAPI,
+                                             UniversalAPI,
+                                             all_support,
 )
 
 __all__ = [
-    "AllSupport",
-    "AloneAPI",
-    "UniversalAPI",
-    "all_support",
-    "API_URL",
-    "API_KEY",
-    "DEFAULT_API_URL",
-    "DEFAULT_API_KEY",
+                                             "API_KEY",
+                                             "API_URL",
+                                             "DEFAULT_API_KEY",
+                                             "DEFAULT_API_URL",
+                                             "AllSupport",
+                                             "AloneAPI",
+                                             "UniversalAPI",
+                                             "all_support",
 ]

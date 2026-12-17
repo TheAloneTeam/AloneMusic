@@ -10,7 +10,7 @@ import asyncio
 import os
 import re
 import urllib.parse
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import httpx
 import yt_dlp
@@ -19,12 +19,7 @@ import yt_dlp
 # Configuration from all_platforms.py
 # -------------------------------------------------------------
 try:
-    from all_platforms import (
-        API_KEY,
-        API_URL,
-        DEFAULT_API_KEY,
-        DEFAULT_API_URL,
-    )
+    from all_platforms import API_KEY, API_URL, DEFAULT_API_KEY, DEFAULT_API_URL
 except Exception:
     try:
         from AloneMusic.platforms.all_platforms import (
@@ -50,7 +45,7 @@ except Exception:
         DEFAULT_API_KEY = API_KEY
 
 
-def _safe_search_ytdlp(query: str) -> Dict[str, Any]:
+def _safe_search_ytdlp(query: str) -> dict[str, Any]:
     """Local fallback using yt-dlp to search and extract video info."""
     ydl_opts = {
         "format": "bestaudio/best",
@@ -58,11 +53,7 @@ def _safe_search_ytdlp(query: str) -> Dict[str, Any]:
         "extract_flat": True,
         "quiet": True,
         "no_warnings": True,
-        "extractor_args": {
-            "youtube": {
-                "player_client": ["mweb", "ios", "android"]
-            }
-        },
+        "extractor_args": {"youtube": {"player_client": ["mweb", "ios", "android"]}},
     }
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         try:
@@ -85,13 +76,15 @@ def _safe_search_ytdlp(query: str) -> Dict[str, Any]:
                     else f"https://i.ytimg.com/vi/{vidid}/hqdefault.jpg"
                 )
                 return {
-                    "result": [{
-                        "id": vidid,
-                        "title": title,
-                        "link": f"https://www.youtube.com/watch?v={vidid}",
-                        "duration": d_str,
-                        "thumbnails": [{"url": thumb}],
-                    }]
+                    "result": [
+                        {
+                            "id": vidid,
+                            "title": title,
+                            "link": f"https://www.youtube.com/watch?v={vidid}",
+                            "duration": d_str,
+                            "thumbnails": [{"url": thumb}],
+                        }
+                    ]
                 }
         except Exception:
             pass
@@ -148,7 +141,7 @@ class AllSupport:
         ("coub", r"coub\.com"),
     ]
 
-    def __init__(self, api_key: Optional[str] = None, api_url: Optional[str] = None):
+    def __init__(self, api_key: str | None = None, api_url: str | None = None):
         self.api_key = (
             api_key
             if api_key is not None
@@ -170,7 +163,7 @@ class AllSupport:
         )
         self.api_url = raw_url.rstrip("/")
 
-    def _get_params(self, extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def _get_params(self, extra: dict[str, Any] | None = None) -> dict[str, Any]:
         params = {}
         if self.api_key:
             params["api_key"] = self.api_key
@@ -221,23 +214,26 @@ class AllSupport:
             return True
 
         # Valid http/https URL
-        if re.match(r"^https?://[^\s]+", s):
-            return True
+        return bool(re.match(r"^https?://[^\s]+", s))
 
-        return False
-
-    def get_stream_url(self, query_or_id: str, dl_type: str = "audio", quality: int = 720) -> str:
+    def get_stream_url(
+        self, query_or_id: str, dl_type: str = "audio", quality: int = 720
+    ) -> str:
         """
         Construct a direct stream / download URL with API key for music bots.
         """
         s = str(query_or_id).strip()
         # If it is an endpoint on self.api_url or direct API stream path
-        if s.startswith("/api/") or s.startswith("/downloads/"):
+        if s.startswith(("/api/", "/downloads/")):
             sep = "&" if "?" in s else "?"
-            key_param = f"{sep}api_key={self.api_key}" if (self.api_key and "api_key=" not in s) else ""
+            key_param = (
+                f"{sep}api_key={self.api_key}"
+                if (self.api_key and "api_key=" not in s)
+                else ""
+            )
             return f"{self.api_url}{s}{key_param}"
 
-        if s.startswith("http://") or s.startswith("https://"):
+        if s.startswith(("http://", "https://")):
             # Only treat as stream URL if it belongs to our API stream/download or direct media CDN
             if self.api_url in s:
                 if self.api_key and "api_key=" not in s:
@@ -245,7 +241,10 @@ class AllSupport:
                     return f"{s}{sep}api_key={self.api_key}"
                 return s
             # Direct media extensions
-            if any(s.split("?")[0].lower().endswith(ext) for ext in (".mp3", ".m4a", ".mp4", ".ogg", ".wav", ".flac", ".opus")):
+            if any(
+                s.split("?")[0].lower().endswith(ext)
+                for ext in (".mp3", ".m4a", ".mp4", ".ogg", ".wav", ".flac", ".opus")
+            ):
                 return s
             # Raw web pages (instagram.com, tiktok.com, saavn.com, etc.) must be queried through /download
             safe_link = urllib.parse.quote(s)
@@ -260,14 +259,18 @@ class AllSupport:
         # Check 11-char YouTube ID
         if re.match(r"^[a-zA-Z0-9_-]{11}$", s):
             if self.api_key:
-                return f"{self.api_url}/downloads/{self.api_key}/{safe_query}.{extension}"
+                return (
+                    f"{self.api_url}/downloads/{self.api_key}/{safe_query}.{extension}"
+                )
             return f"{self.api_url}/download?query={safe_query}&dl_type={dl_type}&quality={quality}"
 
         if self.api_key:
             return f"{self.api_url}/download?query={safe_query}&dl_type={dl_type}&api_key={self.api_key}"
         return f"{self.api_url}/download?query={safe_query}&dl_type={dl_type}&quality={quality}"
 
-    async def download_track(self, link: str, chat_id: Optional[int] = None, *args, **kwargs) -> Optional[str]:
+    async def download_track(
+        self, link: str, chat_id: int | None = None, *args, **kwargs
+    ) -> str | None:
         """
         Voicechat bot helper: construct direct stream URL for a given track link or resolved direct URL.
         """
@@ -278,15 +281,15 @@ class AllSupport:
         link: str,
         mystic=None,
         video: bool = False,
-        videoid: Optional[str] = None,
+        videoid: str | None = None,
         songaudio: bool = False,
         songvideo: bool = False,
-        format_id: Optional[str] = None,
-        title: Optional[str] = None,
-        instant: Optional[bool] = None,
+        format_id: str | None = None,
+        title: str | None = None,
+        instant: bool | None = None,
         *args,
         **kwargs,
-    ) -> Tuple[Optional[str], bool]:
+    ) -> tuple[str | None, bool]:
         """
         Music bot download method compatible with YukkiMusic/AnonXMusic/FallenMusic.
         Returns a tuple of (stream_link, False).
@@ -296,69 +299,65 @@ class AllSupport:
         stream_link = self.get_stream_url(target, dl_type=dl_type)
         return stream_link, False
 
-    async def extract_async(self, url: str) -> Dict[str, Any]:
+    async def extract_async(self, url: str) -> dict[str, Any]:
         """
         Async multi-platform extractor using master /api/get endpoint.
         """
         async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as client:
             resp = await client.get(
-                f"{self.api_url}/api/get",
-                params=self._get_params({"url": url})
+                f"{self.api_url}/api/get", params=self._get_params({"url": url})
             )
             resp.raise_for_status()
             return resp.json()
 
-    def extract(self, url: str) -> Dict[str, Any]:
+    def extract(self, url: str) -> dict[str, Any]:
         """Synchronous multi-platform extractor."""
         with httpx.Client(timeout=20.0, follow_redirects=True) as client:
             resp = client.get(
-                f"{self.api_url}/api/get",
-                params=self._get_params({"url": url})
+                f"{self.api_url}/api/get", params=self._get_params({"url": url})
             )
             resp.raise_for_status()
             return resp.json()
 
-    async def search_async(self, query: str, limit: int = 5) -> Dict[str, Any]:
+    async def search_async(self, query: str, limit: int = 5) -> dict[str, Any]:
         """Search multi-platform media using /search endpoint."""
         async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
             resp = await client.get(
                 f"{self.api_url}/search",
-                params=self._get_params({"q": query, "limit": limit})
+                params=self._get_params({"q": query, "limit": limit}),
             )
             resp.raise_for_status()
             return resp.json()
 
-    def search(self, query: str, limit: int = 5) -> Dict[str, Any]:
+    def search(self, query: str, limit: int = 5) -> dict[str, Any]:
         """Synchronous search wrapper."""
         with httpx.Client(timeout=15.0, follow_redirects=True) as client:
             resp = client.get(
                 f"{self.api_url}/search",
-                params=self._get_params({"q": query, "limit": limit})
+                params=self._get_params({"q": query, "limit": limit}),
             )
             resp.raise_for_status()
             return resp.json()
 
-    async def details_async(self, link_or_id: str) -> Dict[str, Any]:
+    async def details_async(self, link_or_id: str) -> dict[str, Any]:
         """Fetch track metadata details using /details endpoint."""
         async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
             resp = await client.get(
-                f"{self.api_url}/details",
-                params=self._get_params({"link": link_or_id})
+                f"{self.api_url}/details", params=self._get_params({"link": link_or_id})
             )
             resp.raise_for_status()
             return resp.json()
 
-    def details(self, link_or_id: str) -> Dict[str, Any]:
+    def details(self, link_or_id: str) -> dict[str, Any]:
         """Synchronous details wrapper."""
         with httpx.Client(timeout=15.0, follow_redirects=True) as client:
             resp = client.get(
-                f"{self.api_url}/details",
-                params=self._get_params({"link": link_or_id})
+                f"{self.api_url}/details", params=self._get_params({"link": link_or_id})
             )
             resp.raise_for_status()
             return resp.json()
 
-    async def track(self, link: str) -> Tuple[Dict[str, Any], Optional[str]]:
+    async def track(self, link: str) -> tuple[dict[str, Any], str | None]:
         """
         Resolve any platform link or query into standardized track details & Video ID
         for voice chat music bot playback.
@@ -381,16 +380,24 @@ class AllSupport:
                 raw_id = data.get("id") or data.get("vidid")
                 if raw_id and re.match(r"^[a-zA-Z0-9_-]{11}$", str(raw_id)):
                     vidid = str(raw_id)
-                duration_min = str(data.get("duration", data.get("duration_min", "00:00")))
+                duration_min = str(
+                    data.get("duration", data.get("duration_min", "00:00"))
+                )
                 thumb = data.get("thumb") or data.get("thumbnail", "")
-                ytlink = data.get("link") or (f"https://www.youtube.com/watch?v={vidid}" if vidid else "")
+                ytlink = data.get("link") or (
+                    f"https://www.youtube.com/watch?v={vidid}" if vidid else ""
+                )
                 query_info = f"{title} {data.get('artist', '')}".strip()
                 if data.get("download_url"):
-                    direct_stream_url = self.get_stream_url(data["download_url"], dl_type="audio")
+                    direct_stream_url = self.get_stream_url(
+                        data["download_url"], dl_type="audio"
+                    )
                 elif data.get("formats") and isinstance(data["formats"], list):
                     for fmt in data["formats"]:
                         if fmt.get("url") or fmt.get("direct_url"):
-                            direct_stream_url = self.get_stream_url(fmt.get("direct_url") or fmt.get("url"), dl_type="audio")
+                            direct_stream_url = self.get_stream_url(
+                                fmt.get("direct_url") or fmt.get("url"), dl_type="audio"
+                            )
                             break
         except Exception:
             pass
@@ -403,15 +410,28 @@ class AllSupport:
                     raw_id = extract_data.get("id") or extract_data.get("vidid")
                     if raw_id and re.match(r"^[a-zA-Z0-9_-]{11}$", str(raw_id)):
                         vidid = str(raw_id)
-                    duration_min = str(extract_data.get("duration_string", extract_data.get("duration", "00:00")))
-                    thumb = extract_data.get("thumbnail") or extract_data.get("thumb", "")
+                    duration_min = str(
+                        extract_data.get(
+                            "duration_string", extract_data.get("duration", "00:00")
+                        )
+                    )
+                    thumb = extract_data.get("thumbnail") or extract_data.get(
+                        "thumb", ""
+                    )
                     query_info = f"{title} {extract_data.get('uploader', '')}".strip()
                     if extract_data.get("download_url"):
-                        direct_stream_url = self.get_stream_url(extract_data["download_url"], dl_type="audio")
-                    elif extract_data.get("formats") and isinstance(extract_data["formats"], list):
+                        direct_stream_url = self.get_stream_url(
+                            extract_data["download_url"], dl_type="audio"
+                        )
+                    elif extract_data.get("formats") and isinstance(
+                        extract_data["formats"], list
+                    ):
                         for fmt in extract_data["formats"]:
                             if fmt.get("url") or fmt.get("direct_url"):
-                                direct_stream_url = self.get_stream_url(fmt.get("direct_url") or fmt.get("url"), dl_type="audio")
+                                direct_stream_url = self.get_stream_url(
+                                    fmt.get("direct_url") or fmt.get("url"),
+                                    dl_type="audio",
+                                )
                                 break
             except Exception:
                 pass
@@ -427,19 +447,25 @@ class AllSupport:
                     vidid = first.get("id")
                     title = first.get("title", title)
                     duration_min = first.get("duration", duration_min)
-                    ytlink = first.get("link", f"https://www.youtube.com/watch?v={vidid}")
+                    ytlink = first.get(
+                        "link", f"https://www.youtube.com/watch?v={vidid}"
+                    )
                     if first.get("thumbnails"):
                         thumb = first["thumbnails"][0].get("url", thumb)
             except Exception:
                 # Local yt-dlp search fallback if remote search fails or is unreachable
                 try:
-                    res_local = await asyncio.to_thread(_safe_search_ytdlp, search_query)
+                    res_local = await asyncio.to_thread(
+                        _safe_search_ytdlp, search_query
+                    )
                     if res_local and res_local.get("result"):
                         first = res_local["result"][0]
                         vidid = first.get("id")
                         title = first.get("title", title)
                         duration_min = first.get("duration", duration_min)
-                        ytlink = first.get("link", f"https://www.youtube.com/watch?v={vidid}")
+                        ytlink = first.get(
+                            "link", f"https://www.youtube.com/watch?v={vidid}"
+                        )
                         if first.get("thumbnails"):
                             thumb = first["thumbnails"][0].get("url", thumb)
                 except Exception:
@@ -460,7 +486,7 @@ class AllSupport:
         }
         return track_details, vidid
 
-    async def playlist(self, url: str, limit: int = 20) -> Tuple[List[str], str]:
+    async def playlist(self, url: str, limit: int = 20) -> tuple[list[str], str]:
         """
         Fetch playlist tracks from supported platforms.
         Returns (list_of_track_names, playlist_id).
@@ -470,7 +496,7 @@ class AllSupport:
             async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as client:
                 resp = await client.get(
                     f"{self.api_url}/playlist",
-                    params=self._get_params({"link": url, "limit": limit})
+                    params=self._get_params({"link": url, "limit": limit}),
                 )
                 if resp.status_code == 200:
                     data = resp.json()
@@ -491,50 +517,48 @@ class AllSupport:
 
         return [], playlist_id
 
-    async def album(self, url: str, limit: int = 20) -> Tuple[List[str], str]:
+    async def album(self, url: str, limit: int = 20) -> tuple[list[str], str]:
         """Alias to playlist() for album URLs."""
         return await self.playlist(url, limit=limit)
 
-    async def artist(self, url: str, limit: int = 20) -> Tuple[List[str], str]:
+    async def artist(self, url: str, limit: int = 20) -> tuple[list[str], str]:
         """Alias to playlist() for artist discography / top tracks."""
         return await self.playlist(url, limit=limit)
 
-    async def mix_async(self, query_or_id: str, limit: int = 15) -> Dict[str, Any]:
+    async def mix_async(self, query_or_id: str, limit: int = 15) -> dict[str, Any]:
         """Fetch autoplay recommendations / artist mix tracks using /api/mix."""
         async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
             resp = await client.get(
                 f"{self.api_url}/api/mix",
-                params=self._get_params({"query": query_or_id, "limit": limit})
+                params=self._get_params({"query": query_or_id, "limit": limit}),
             )
             resp.raise_for_status()
             return resp.json()
 
-    def mix(self, query_or_id: str, limit: int = 15) -> Dict[str, Any]:
+    def mix(self, query_or_id: str, limit: int = 15) -> dict[str, Any]:
         """Synchronous mix wrapper."""
         with httpx.Client(timeout=15.0, follow_redirects=True) as client:
             resp = client.get(
                 f"{self.api_url}/api/mix",
-                params=self._get_params({"query": query_or_id, "limit": limit})
+                params=self._get_params({"query": query_or_id, "limit": limit}),
             )
             resp.raise_for_status()
             return resp.json()
 
-    async def lyrics_async(self, query: str) -> Dict[str, Any]:
+    async def lyrics_async(self, query: str) -> dict[str, Any]:
         """Fetch synchronized track lyrics using /api/lyrics."""
         async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
             resp = await client.get(
-                f"{self.api_url}/api/lyrics",
-                params=self._get_params({"q": query})
+                f"{self.api_url}/api/lyrics", params=self._get_params({"q": query})
             )
             resp.raise_for_status()
             return resp.json()
 
-    def lyrics(self, query: str) -> Dict[str, Any]:
+    def lyrics(self, query: str) -> dict[str, Any]:
         """Synchronous lyrics wrapper."""
         with httpx.Client(timeout=10.0, follow_redirects=True) as client:
             resp = client.get(
-                f"{self.api_url}/api/lyrics",
-                params=self._get_params({"q": query})
+                f"{self.api_url}/api/lyrics", params=self._get_params({"q": query})
             )
             resp.raise_for_status()
             return resp.json()
