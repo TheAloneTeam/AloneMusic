@@ -18,12 +18,12 @@ from AloneMusic.platforms.AllSupport import (
 )
 
 __all__ = [
-                                             "API_KEY",
-                                             "API_URL",
-                                             "DEFAULT_API_KEY",
-                                             "DEFAULT_API_URL",
-                                             "AllSupport",
-                                             "AloneAPI",
-                                             "UniversalAPI",
-                                             "all_support",
+    "API_KEY",
+    "API_URL",
+    "DEFAULT_API_KEY",
+    "DEFAULT_API_URL",
+    "AllSupport",
+    "AloneAPI",
+    "UniversalAPI",
+    "all_support",
 ]
