@@ -7,31 +7,30 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # Direct master par push karne ke liye write permission zaroori hai
+  contents: write
 
 jobs:
   full-check:
     runs-on: ubuntu-latest
-    if: github.actor != 'github-actions[bot]' # Prevent loop if bot pushes changes
+    if: github.actor != 'github-actions[bot]'
 
-    # This environment variable forces uv to use the GitHub Actions Python environment globally
     env:
       UV_PYTHON: "3.12"
 
     steps:
       - name: Checkout Repo
-        uses: actions/checkout@v7 # Downgraded from non-existent v7 to stable v4
+        uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
 
       - name: Setup Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Cache uv
-        uses: actions/cache@v6 # Downgraded from non-existent v5 to stable v4
+        uses: actions/cache@v4
         with:
           path: ~/.cache/uv
           key: ${{ runner.os }}-uv-${{ hashFiles('pyproject.toml', 'uv.lock') }}
@@ -52,7 +51,7 @@ jobs:
           uv lock --prerelease=allow
 
       - name: Sync dependencies
-        run: uv sync # Removed --frozen so it can actually sync new locks seamlessly
+        run: uv sync
 
       - name: Install tools
         run: uv pip install black isort ruff pip-audit
@@ -73,20 +72,29 @@ jobs:
       - name: Direct Commit and Push to Master
         shell: bash
         run: |
-          # Git setup for the bot
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          
-          # Force check uv.lock changes before tracking status
+
           uv lock --prerelease=allow || true
-          
-          # Check for modified or untracked files
+
           if [ -n "$(git status --porcelain)" ]; then
             echo "Changes found! Applying auto-fixes directly to master branch..."
             git add -A
             git commit -m "chore: auto repo fix (dependency sync, formatting & ruff cleanups)"
-            git push origin master
+
+            for attempt in 1 2 3; do
+              git fetch origin master
+              git rebase origin/master
+              if git push origin HEAD:master; then
+                echo "Pushed successfully on attempt ${attempt}."
+                exit 0
+              fi
+              echo "Push rejected on attempt ${attempt}; retrying..."
+              sleep $((attempt * 2))
+            done
+
+            echo "Failed to push after retries."
+            exit 1
           else
             echo "No changes detected. Code is completely up to date!"
           fi
-          
